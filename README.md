@@ -1,3 +1,5 @@
+<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <a href="README.ar.md">العربية</a></p>
+
 <p align="center"><img src="docs/assets/xqr-hero.svg" alt="XQR — Private messages. Shared securely." width="1200"></p>
 
 <p align="center">
