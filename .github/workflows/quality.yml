@@ -1,0 +1,104 @@
+name: XQR Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Tests, performance, dependencies and Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Test scanner failure handling
+        run: python3 -m unittest discover -s tools/ci -p 'test_*.py'
+      - name: Core tests, performance, lint and Release build
+        run: bash gradlew --no-daemon :core:test :app:lintRelease :app:assembleRelease
+      - name: Resolve full app and core-test library inventory
+        run: bash gradlew --no-daemon -I tools/ci/dependencies.init.gradle exportDependencyInventory
+      - name: Check known vulnerabilities with OSV
+        run: python3 tools/ci/scan_dependencies.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: quality-reports
+          retention-days: 7
+          path: |
+            core/build/reports/
+            core/build/test-results/
+            app/build/reports/
+            build/reports/
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unsigned-release-build
+          retention-days: 7
+          if-no-files-found: error
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+
+  compatibility:
+    name: Release startup / Android API ${{ matrix.api }}
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [26, 36]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: unsigned-release-build
+          path: ci-input
+      - name: Install signing tools
+        run: sdkmanager 'build-tools;35.0.0'
+      - name: Sign only for the disposable emulator
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci-only.p12" -storetype PKCS12 -storepass ci-only-password -keypass ci-only-password -alias ci -keyalg RSA -keysize 2048 -validity 1 -dname 'CN=XQR Disposable CI'
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -f -P 16 4 ci-input/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" sign --ks "$RUNNER_TEMP/ci-only.p12" --ks-pass pass:ci-only-password --out "$RUNNER_TEMP/xqr-ci.apk" "$RUNNER_TEMP/aligned.apk"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back none
+          script: python3 tools/ci/emulator_smoke.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: compatibility-api${{ matrix.api }}
+          retention-days: 7
+          path: ci-reports/
