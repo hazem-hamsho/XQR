@@ -81,6 +81,12 @@ The Release build produces `app/build/outputs/apk/release/app-release-unsigned.a
 
 Kotlin · Jetpack Compose · CameraX · AndroidX Biometric · Bouncy Castle · ZXing · Java 17
 
+## License
+
+[MIT](LICENSE) · Copyright © 2026 **Hazem Hamsho**.
+
+Third-party libraries and bundled fonts retain their respective licenses. Font notices are included in the application assets.
+
 ---
 
 <p align="center"><img src="docs/assets/xqr-logo.svg" alt="XQR" width="110"><br><sub>YOUR MESSAGE. YOUR PEOPLE. YOUR DEVICE.</sub></p>
