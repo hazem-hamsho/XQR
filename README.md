@@ -1,11 +1,10 @@
-<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <a href="README.ar.md">العربية</a></p>
-
 <p align="center"><img src="docs/assets/xqr-hero.svg" alt="XQR — Private messages. Shared securely." width="1200"></p>
 
 <p align="center">
   <a href="https://github.com/hazem-hamsho/XQR/releases/latest"><strong>DOWNLOAD FOR ANDROID</strong></a>
   &nbsp; · &nbsp; <a href="#how-it-works">HOW IT WORKS</a>
   &nbsp; · &nbsp; <a href="#build">BUILD FROM SOURCE</a>
+  &nbsp; · &nbsp; <a href="README.md">English</a> / <a href="README.ar.md">العربية</a>
 </p>
 
 <p align="center"><strong>ML-KEM-768</strong> &nbsp; / &nbsp; <strong>ANDROID 8+</strong> &nbsp; / &nbsp; <strong>OFFLINE FIRST</strong></p>

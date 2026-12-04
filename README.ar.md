@@ -1,8 +1,6 @@
-<p align="center"><a href="README.md">English</a> &nbsp; · &nbsp; <a href="README.ar.md">العربية</a></p>
-
 <p align="center"><img src="docs/assets/xqr-hero.svg" alt="XQR — رسائل خاصة، ومشاركة آمنة" width="1200"></p>
 
-<p align="center"><a href="https://github.com/hazem-hamsho/XQR/releases/latest"><strong>تنزيل تطبيق أندرويد</strong></a></p>
+<p align="center"><a href="https://github.com/hazem-hamsho/XQR/releases/latest"><strong>تنزيل تطبيق أندرويد</strong></a> &nbsp; · &nbsp; <a href="README.md">English</a> / <a href="README.ar.md">العربية</a></p>
 
 <p align="center"><strong>ML-KEM-768</strong> &nbsp; / &nbsp; <strong>أندرويد 8 فأحدث</strong> &nbsp; / &nbsp; <strong>يعمل أوفلاين</strong></p>
 
