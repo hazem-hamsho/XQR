@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item><shape android:shape="rectangle"><solid android:color="#080808"/></shape></item>
+    <item android:drawable="@drawable/xqr_icon_foreground"/>
+</layer-list>

@@ -1,0 +1,10 @@
+<resources>
+    <string name="report_title">ما المشكلة؟</string>
+    <string name="report_hint">اشرح ما حدث وما كنت تتوقعه.</string>
+    <string name="report_description">وصف المشكلة</string>
+    <string name="report_attachment">سجل تشخيصي مرفق · ZIP</string>
+    <string name="report_privacy">لا يتضمن السجل التلقائي محتوى الرموز أو كلمات المرور أو مفاتيح المؤسسات.</string>
+    <string name="report_share">مشاركة البلاغ</string>
+    <string name="report_preparing">جارٍ تجهيز البلاغ…</string>
+    <string name="report_error">تعذّر تجهيز البلاغ أو مشاركته. حاول مجددًا.</string>
+</resources>

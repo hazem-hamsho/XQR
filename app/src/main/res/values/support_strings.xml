@@ -1,0 +1,10 @@
+<resources>
+    <string name="report_title">What is the problem?</string>
+    <string name="report_hint">Describe what happened and what you expected.</string>
+    <string name="report_description">Your description</string>
+    <string name="report_attachment">Diagnostic log attached · ZIP</string>
+    <string name="report_privacy">Automatic logs exclude QR content, passwords and organization keys.</string>
+    <string name="report_share">Share report</string>
+    <string name="report_preparing">Preparing report…</string>
+    <string name="report_error">Could not prepare or share the report. Try again.</string>
+</resources>
