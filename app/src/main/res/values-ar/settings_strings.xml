@@ -1,0 +1,9 @@
+<resources>
+ <string name="settings_title">الإعدادات</string><string name="encryption_level">مستوى التشفير</string>
+ <string name="kem768">ML-KEM-768</string><string name="kem1024">ML-KEM-1024</string>
+ <string name="expiry_title">صلاحية الرسالة</string><string name="expiry_enable">تحديد مدة الصلاحية</string>
+ <string name="expiry_amount">المدة (1–2400)</string><string name="expiry_hours">ساعات</string><string name="expiry_days">أيام</string><string name="expiry_months">أشهر</string>
+ <string name="expiry_offline_note">يطبق XQR الصلاحية حسب ساعة الهاتف. المحتوى المقروء أو المنسوخ سابقًا لا يُمسح.</string>
+ <string name="settings_save">حفظ</string><string name="settings_error">تحقق من القيمة وحاول مجددًا.</string>
+ <string name="message_expired">انتهت صلاحية الرسالة</string><string name="expiry_content_limit">الرسالة محددة الصلاحية تقبل حتى 392 بايت UTF-8.</string>
+</resources>

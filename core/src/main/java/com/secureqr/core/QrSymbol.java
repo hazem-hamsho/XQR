@@ -45,7 +45,7 @@ public final class QrSymbol {
                 && !OrganizationEnrollment.isCandidate(canonicalPayload)) {
             throw new IllegalArgumentException("Invalid Secure QR payload");
         }
-        return encodePayload(canonicalPayload, message ? MESSAGE_VERSION : 0);
+        return encodePayload(canonicalPayload, PqcQr1024.isCandidate(canonicalPayload) ? 0 : message ? MESSAGE_VERSION : 0);
     }
 
     /** Uses binary QR transport for message labels, preserving the complete encrypted frame. */
@@ -53,12 +53,13 @@ public final class QrSymbol {
         if (!PqcQr.isCandidate(canonicalPayload)) {
             return encode(canonicalPayload);
         }
-        byte[] transport = new byte[LABEL_TRANSPORT_BYTES];
-        byte[] frame = SecureQr.decodeBase32(canonicalPayload, MESSAGE_FRAME_BYTES);
+        int frameBytes = PqcQr1024.isCandidate(canonicalPayload) ? 2016 : MESSAGE_FRAME_BYTES;
+        byte[] transport = new byte[frameBytes + 1];
+        byte[] frame = SecureQr.decodeBase32(canonicalPayload, frameBytes);
         System.arraycopy(frame, 0, transport, 1, frame.length);
         // The zero transport prefix forces BYTE mode even for an all-alphanumeric frame.
         // ISO-8859-1 preserves every byte; omit CHARACTER_SET so ZXing emits no ECI overhead.
-        return encodePayload(new String(transport, StandardCharsets.ISO_8859_1), LABEL_MESSAGE_VERSION);
+        return encodePayload(new String(transport, StandardCharsets.ISO_8859_1), frameBytes == 2016 ? 0 : LABEL_MESSAGE_VERSION);
     }
 
     private static boolean[][] encodePayload(String payload, int version) {
@@ -157,15 +158,15 @@ public final class QrSymbol {
         List<?> segments = (List<?>) byteSegments;
         int length = 0;
         for (Object segment : segments) {
-            if (!(segment instanceof byte[]) || ((byte[]) segment).length > LABEL_TRANSPORT_BYTES - length) {
+            if (!(segment instanceof byte[]) || ((byte[]) segment).length > 2017 - length) {
                 return text;
             }
             length += ((byte[]) segment).length;
         }
-        if (length != LABEL_TRANSPORT_BYTES) {
+        if (length != LABEL_TRANSPORT_BYTES && length != 2017) {
             return text;
         }
-        byte[] transport = new byte[LABEL_TRANSPORT_BYTES];
+        byte[] transport = new byte[length];
         int offset = 0;
         for (Object segment : segments) {
             byte[] bytes = (byte[]) segment;

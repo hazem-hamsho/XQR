@@ -86,7 +86,7 @@ internal fun Page.diagnosticScreen(): DiagnosticLog.Screen = when (this) {
     Page.Organization -> DiagnosticLog.Screen.ORGANIZATIONS
     Page.ChooseOrganization -> DiagnosticLog.Screen.CHOOSE_ORGANIZATION
     Page.NewOrganization -> DiagnosticLog.Screen.NEW_ORGANIZATION
-    Page.AppLockSettings -> DiagnosticLog.Screen.LOCK_SETTINGS
+    Page.Settings, Page.AppLockSettings, Page.EncryptionSettings, Page.ExpirySettings -> DiagnosticLog.Screen.LOCK_SETTINGS
     is Page.OrganizationDetail -> DiagnosticLog.Screen.ORGANIZATION_DETAIL
     is Page.Create -> DiagnosticLog.Screen.CREATE
     is Page.Enrollment -> DiagnosticLog.Screen.ENROLLMENT

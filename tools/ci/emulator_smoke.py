@@ -17,7 +17,7 @@ adb('install','-r',str(apk))
 adb('logcat','-b','crash','-c')
 result=adb('shell','am','start','-W','-n','com.secureqr.android/.MainActivity')
 assert 'Error:' not in result and 'Status: ok' in result, result
-expected={'Open QR','Create QR','Organizations'}
+expected={'Open a code','Create a code','Organizations'}
 found=set()
 for _ in range(5):
     adb('shell','uiautomator','dump','/sdcard/xqr-ci.xml')

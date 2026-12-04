@@ -17,7 +17,7 @@ No server. No account registration. No cloud dependency for creating or opening 
 
 ## Post-quantum at the core
 
-XQR uses **ML-KEM-768**, a post-quantum key encapsulation mechanism standardized in [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). Each new message combines ML-KEM with **AES-256-GCM** authenticated encryption and **Argon2id** password derivation.
+XQR uses **ML-KEM-768 / ML-KEM-1024**, a post-quantum key encapsulation mechanism standardized in [NIST FIPS 203](https://csrc.nist.gov/pubs/fips/203/final). Choose either parameter set in Settings. Each new message combines ML-KEM with **AES-256-GCM** authenticated encryption and **Argon2id** password derivation.
 
 | Layer | Technology |
 | :--- | :--- |
@@ -47,6 +47,10 @@ The result is a portable encrypted message that can travel as an image or a prin
 2. **Create a message.** Choose the organization, enter your content, and set a QR password.
 3. **Share the QR.** Send the image or print it. Give authorized recipients its password separately.
 4. **Open with XQR.** Members scan or import the QR, enter its password, and read it offline.
+
+## Message validity
+
+Set an optional duration in hours, days or months from Settings, or customize it for an individual message. XQR checks the protected expiry when opening a message and while displaying it, using the phone clock.
 
 ## Support, one shake away
 

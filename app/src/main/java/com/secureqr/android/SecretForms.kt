@@ -74,6 +74,17 @@ internal fun ColumnScope.CreateScreen(recipientCode: String, organizationName: S
     var visible by remember { mutableStateOf(false) }
     var task by remember { mutableStateOf<Job?>(null) }
     var failure by remember { mutableStateOf<Int?>(null) }
+    val settingsContext = androidx.compose.ui.platform.LocalContext.current
+    var expiry by remember { mutableStateOf(MessageSettings.expiry(settingsContext)) }
+    var editExpiry by remember { mutableStateOf(false) }
+    val level = remember { MessageSettings.level(settingsContext) }
+    if (editExpiry) androidx.compose.ui.window.Dialog(onDismissRequest={editExpiry=false},properties=androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth=false)) {
+        androidx.compose.material3.Surface(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().padding(24.dp).imePadding()) {
+                ExpirySettingsScreen(expiry) { expiry=it; editExpiry=false }
+            }
+        }
+    }
     val bytes = content.text.utf8ByteCount()
     val busy = task != null
     LaunchedEffect(step) { task?.cancel() }
@@ -91,6 +102,7 @@ internal fun ColumnScope.CreateScreen(recipientCode: String, organizationName: S
         else -> R.string.confirm_password_label
     })
     if (step == 0) {
+        TextButton(onClick={editExpiry=true},enabled=!busy,shape=XqrControlShape) { Text(stringResource(R.string.expiry_title)) }
         XqrTextField(state = content, label = R.string.content_label, enabled = !busy,
             minHeight = if (compact) 80.dp else 132.dp,
             isError = failure != null || bytes > SecureQr.MAX_CONTENT_BYTES,
@@ -125,6 +137,7 @@ internal fun ColumnScope.CreateScreen(recipientCode: String, organizationName: S
             val value = content.text.toString()
             failure = when {
                 value.isEmpty() -> R.string.error_content_empty
+                expiry.enabled && value.utf8ByteCount() > 392 -> R.string.expiry_content_limit
                 value.utf8ByteCount() > SecureQr.MAX_CONTENT_BYTES -> R.string.error_content_length
                 step >= 1 && password.text.isEmpty() -> R.string.error_password_empty
                 step >= 1 && password.text.utf8ByteCount() > SecureQr.MAX_PASSWORD_BYTES -> R.string.error_password_length
@@ -139,7 +152,13 @@ internal fun ColumnScope.CreateScreen(recipientCode: String, organizationName: S
                     val secret = password.text.copyChars()
                     try {
                         val bitmap = attempt { withContext(cryptoDispatcher) {
-                            makeQrBitmap(PqcQr.encrypt(value, SmartContent.typeOf(value), secret, recipientCode))
+                            val deadline = expiry.deadline()
+                            val code = if (level == 1024) OrganizationKeys.withPrivateKeys(settingsContext) { identities ->
+                                val seed = identities.first { it.info.id == organizationId }.seed
+                                com.secureqr.core.PqcQr1024.encryptExpiring(value, SmartContent.typeOf(value), secret,
+                                    com.secureqr.core.PqcQr1024.publicKeyCode(seed), deadline)
+                            } else PqcQr.encryptExpiring(value, SmartContent.typeOf(value), secret, recipientCode, deadline)
+                            makeQrBitmap(code)
                         } }
                         if (bitmap == null) failure = R.string.error_create
                         else {
@@ -235,6 +254,7 @@ internal fun ColumnScope.UnlockScreen(code: String, onUnlocked: (SecureQr.Decode
                                 failure = R.string.error_unlock
                             }
                             is UnlockAttemptGuard.Result.Waiting -> showDeadline(result.retryAt)
+                            UnlockAttemptGuard.Result.Expired -> failure = R.string.message_expired
                             UnlockAttemptGuard.Result.KeyUnavailable -> failure = R.string.error_no_recipient_key
                             null -> failure = R.string.error_unlock
                         }

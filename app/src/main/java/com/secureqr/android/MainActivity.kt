@@ -135,6 +135,9 @@ internal sealed interface Page {
     data object Organization : Page
     data object NewOrganization : Page
     data object ChooseOrganization : Page
+    data object Settings : Page
+    data object EncryptionSettings : Page
+    data object ExpirySettings : Page
     data object AppLockSettings : Page
     data class OrganizationDetail(val id: String) : Page
     data class Enrollment(val org: OrganizationKeys.Info, val step: Int = 0) : Page
@@ -249,7 +252,8 @@ private fun SecureQrApp(session: XqrSession, appLock: AppLockController, onExit:
     }
     fun goBack() {
         page = when (val current = page) {
-            Page.Home, Page.Organization, Page.ChooseOrganization, Page.AppLockSettings -> Page.Home
+            Page.Home, Page.Organization, Page.ChooseOrganization, Page.Settings -> Page.Home
+            Page.AppLockSettings, Page.EncryptionSettings, Page.ExpirySettings -> Page.Settings
             Page.NewOrganization, is Page.OrganizationDetail -> Page.Organization
             is Page.Enrollment -> if (current.step > 0) current.copy(step = current.step - 1) else Page.OrganizationDetail(current.org.id)
             is Page.Acquire -> if (current.purpose == QrPurpose.Enrollment) Page.Organization else Page.Home
@@ -315,7 +319,7 @@ private fun SecureQrApp(session: XqrSession, appLock: AppLockController, onExit:
                             if (page == Page.Home) {
                                 Box(Modifier.heightIn(min = 48.dp).clickable(role = Role.Button,
                                     onClickLabel = stringResource(R.string.app_lock_title),
-                                    onClick = { page = Page.AppLockSettings }), contentAlignment = Alignment.Center) {
+                                    onClick = { page = Page.Settings }), contentAlignment = Alignment.Center) {
                                     XqrWordmark()
                                 }
                             } else XqrWordmark()
@@ -323,6 +327,11 @@ private fun SecureQrApp(session: XqrSession, appLock: AppLockController, onExit:
                         Column(Modifier.fillMaxWidth().weight(1f).graphicsLayer { alpha = bodyEntry.value },
                             verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         when (val current = page) {
+                            Page.Settings -> SettingsScreen({page=Page.AppLockSettings},{page=Page.EncryptionSettings},{page=Page.ExpirySettings})
+                            Page.EncryptionSettings -> EncryptionSettingsScreen()
+                            Page.ExpirySettings -> ExpirySettingsScreen(remember { MessageSettings.expiry(app) }) {
+                                MessageSettings.saveExpiry(app,it); page=Page.Settings
+                            }
                             Page.AppLockSettings -> AppLockSettingsScreen(appLock)
                             Page.Home -> HomeScreen(
                                 onCreate = { page = Page.ChooseOrganization },
@@ -597,6 +606,15 @@ private fun ColumnScope.ScanScreen(purpose: QrPurpose, onCode: (String) -> Unit,
 @Composable
 private fun ColumnScope.ResultScreen(decoded: SecureQr.Decoded, organizationName: String, organizationId: String, onClose: () -> Unit) {
     val context = LocalContext.current
+    val deadline = decoded.getExpiresAtMillis()
+    var expired by remember(decoded) { mutableStateOf(deadline > 0 && System.currentTimeMillis() >= deadline) }
+    LaunchedEffect(decoded) {
+        while (deadline > 0 && !expired) {
+            kotlinx.coroutines.delay(minOf(1000L, (deadline-System.currentTimeMillis()).coerceAtLeast(1L)))
+            expired = System.currentTimeMillis() >= deadline
+        }
+    }
+    if (expired) { StatusMessage(R.string.message_expired); OutlinedAction(R.string.close_result,onClick=onClose); return }
     val text = decoded.getText()
     val links = remember(text) { SmartContent.links(text) }
     val singleLink = links.singleOrNull()?.takeIf {

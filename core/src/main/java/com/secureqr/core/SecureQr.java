@@ -43,8 +43,12 @@ public final class SecureQr {
     public static final class Decoded {
         private final String text;
         private final ContentType type;
+        private final long expiresAtMillis;
+        public long getExpiresAtMillis() { return expiresAtMillis; }
 
-        private Decoded(String text, ContentType type) {
+        private Decoded(String text, ContentType type) { this(text, type, 0); }
+        private Decoded(String text, ContentType type, long expiresAtMillis) {
+            this.expiresAtMillis = expiresAtMillis;
             this.text = text;
             this.type = type;
         }
@@ -62,6 +66,7 @@ public final class SecureQr {
         if (text == null || type == null) {
             throw new IllegalArgumentException("Content and type are required");
         }
+        Arrays.fill(plaintext, (byte) 0);
         ByteBuffer content = ByteBuffer.wrap(plaintext, CONTENT_HEADER_BYTES, MAX_CONTENT_BYTES);
         int contentLength = encodeUtf8(CharBuffer.wrap(text), content, "Content");
         if (type == ContentType.LINK && !isValidHttpUrl(text)) {
@@ -71,6 +76,17 @@ public final class SecureQr {
         plaintext[1] = (byte) type.wireValue;
         plaintext[2] = (byte) (contentLength >>> Byte.SIZE);
         plaintext[3] = (byte) contentLength;
+    }
+
+    static void encodeExpiringContent(String text, ContentType type, byte[] plaintext, long deadline) {
+        if (deadline <= 0) throw new IllegalArgumentException("Invalid expiry");
+        encodeContent(text, type, plaintext);
+        int length = ((plaintext[2] & 255) << 8) | (plaintext[3] & 255);
+        if (length > MAX_CONTENT_BYTES - 8) throw new IllegalArgumentException("Expiring content exceeds 392 UTF-8 bytes");
+        System.arraycopy(plaintext, 4, plaintext, 12, length);
+        Arrays.fill(plaintext, 12 + length, plaintext.length, (byte) 0);
+        plaintext[0] = 3;
+        ByteBuffer.wrap(plaintext, 4, 8).putLong(deadline);
     }
 
     /** Checks a fixed-length, uppercase and unpadded Base32 outer encoding. */
@@ -151,6 +167,13 @@ public final class SecureQr {
     }
 
     static Decoded decodeContent(byte[] plaintext) throws GeneralSecurityException {
+        return decodeContentAt(plaintext, System.currentTimeMillis());
+    }
+    static Decoded decodeContentAt(byte[] plaintext, long now) throws GeneralSecurityException {
+        boolean timed = plaintext[0] == 3;
+        int offset = timed ? 12 : CONTENT_HEADER_BYTES;
+        long deadline = timed ? ByteBuffer.wrap(plaintext, 4, 8).getLong() : 0;
+        if (timed && deadline <= 0) throw new GeneralSecurityException("Invalid expiry");
         ContentType type;
         if (plaintext[1] == ContentType.TEXT.wireValue) {
             type = ContentType.TEXT;
@@ -160,10 +183,10 @@ public final class SecureQr {
             throw new GeneralSecurityException("Unknown Secure QR content type");
         }
         int length = ((plaintext[2] & 0xFF) << Byte.SIZE) | (plaintext[3] & 0xFF);
-        if (plaintext[0] != CONTENT_VERSION || length < 1 || length > MAX_CONTENT_BYTES) {
+        if ((!timed && plaintext[0] != CONTENT_VERSION) || length < 1 || length > MAX_CONTENT_BYTES - (timed ? 8 : 0)) {
             throw new GeneralSecurityException("Invalid Secure QR content header");
         }
-        for (int i = CONTENT_HEADER_BYTES + length; i < plaintext.length; i++) {
+        for (int i = offset + length; i < plaintext.length; i++) {
             if (plaintext[i] != 0) {
                 throw new GeneralSecurityException("Invalid Secure QR content padding");
             }
@@ -172,7 +195,7 @@ public final class SecureQr {
         char[] characters = new char[length];
         try {
             CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder();
-            ByteBuffer content = ByteBuffer.wrap(plaintext, CONTENT_HEADER_BYTES, length);
+            ByteBuffer content = ByteBuffer.wrap(plaintext, offset, length);
             CharBuffer output = CharBuffer.wrap(characters);
             if (!decoder.decode(content, output, true).isUnderflow() || !decoder.flush(output).isUnderflow()) {
                 throw new GeneralSecurityException("Invalid Secure QR content UTF-8");
@@ -181,7 +204,8 @@ public final class SecureQr {
             if (type == ContentType.LINK && !isValidHttpUrl(text)) {
                 throw new GeneralSecurityException("Invalid Secure QR URL");
             }
-            return new Decoded(text, type);
+            if (timed && now >= deadline) throw new MessageExpiredException();
+            return new Decoded(text, type, deadline);
         } finally {
             Arrays.fill(characters, '\0');
         }

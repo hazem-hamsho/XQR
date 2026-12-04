@@ -135,17 +135,22 @@ public final class PqcQr {
 
     /** Checks the length, alphabet and unused bits of the encrypted envelope before cryptography. */
     public static boolean isCandidate(String code) {
-        return SecureQr.isBase32Candidate(code, FRAME_BYTES);
+        return SecureQr.isBase32Candidate(code, FRAME_BYTES) || PqcQr1024.isCandidate(code);
     }
 
     public static String encrypt(String text, SecureQr.ContentType type, char[] password, String publicKeyCode) {
+        return encryptExpiring(text, type, password, publicKeyCode, 0);
+    }
+
+    public static String encryptExpiring(String text, SecureQr.ContentType type, char[] password, String publicKeyCode, long deadline) {
         MLKEMPublicKeyParameters publicKey = readPublicKey(publicKeyCode);
         byte[] plaintext = new byte[SecureQr.PLAINTEXT_BYTES];
         byte[] key = new byte[SecureQr.KEY_BYTES];
         byte[] passwordBytes = null;
         byte[] shared = null;
         try {
-            SecureQr.encodeContent(text, type, plaintext);
+            if (deadline == 0) SecureQr.encodeContent(text, type, plaintext);
+            else SecureQr.encodeExpiringContent(text, type, plaintext, deadline);
             passwordBytes = SecureQr.encodePassword(password);
             byte[] saltAndNonce = new byte[ENCAPSULATION_OFFSET];
             RANDOM.nextBytes(saltAndNonce);
@@ -176,6 +181,7 @@ public final class PqcQr {
     }
 
     public static SecureQr.Decoded decrypt(String code, char[] password, byte[] privateKey) throws GeneralSecurityException {
+        if (PqcQr1024.isCandidate(code)) return PqcQr1024.decrypt(code, password, privateKey);
         if (!isCandidate(code)) {
             throw new IllegalArgumentException("Invalid Secure QR payload");
         }
@@ -212,6 +218,10 @@ public final class PqcQr {
     /** Tries up to 64 enrolled recipients, deriving the password key once for the envelope. */
     public static MatchedDecoded decryptAny(String code, char[] password, List<byte[]> privateSeeds)
             throws GeneralSecurityException {
+        if (PqcQr1024.isCandidate(code)) {
+            PqcQr1024.MatchedDecoded value = PqcQr1024.decryptAny(code, password, privateSeeds);
+            return new MatchedDecoded(value.recipientIndex(), value.decoded());
+        }
         if (!isCandidate(code)) {
             throw new IllegalArgumentException("Invalid Secure QR payload");
         }

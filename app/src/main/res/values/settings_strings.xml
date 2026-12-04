@@ -1,0 +1,9 @@
+<resources>
+ <string name="settings_title">Settings</string><string name="encryption_level">Encryption level</string>
+ <string name="kem768">ML-KEM-768</string><string name="kem1024">ML-KEM-1024</string>
+ <string name="expiry_title">Message validity</string><string name="expiry_enable">Set an expiration</string>
+ <string name="expiry_amount">Duration (1–2400)</string><string name="expiry_hours">Hours</string><string name="expiry_days">Days</string><string name="expiry_months">Months</string>
+ <string name="expiry_offline_note">Expiry is enforced by XQR using the phone clock. Previously read or copied content is not erased.</string>
+ <string name="settings_save">Save</string><string name="settings_error">Check the value and try again.</string>
+ <string name="message_expired">Message expired</string><string name="expiry_content_limit">Timed messages allow up to 392 UTF-8 bytes.</string>
+</resources>

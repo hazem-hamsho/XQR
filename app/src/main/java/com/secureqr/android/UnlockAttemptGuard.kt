@@ -19,6 +19,7 @@ internal class UnlockAttemptGuard(context: Context, private val canonicalCode: S
         data class AuthenticationFailed(val retryAt: Long) : Result
         data class Waiting(val retryAt: Long) : Result
         data object KeyUnavailable : Result
+        data object Expired : Result
     }
 
     private data class Entry(
@@ -78,6 +79,8 @@ internal class UnlockAttemptGuard(context: Context, private val canonicalCode: S
     } catch (retry: RetryRequired) {
         if (retry.authenticationFailed) Result.AuthenticationFailed(retry.retryAt)
         else Result.Waiting(retry.retryAt)
+    } catch (_: com.secureqr.core.MessageExpiredException) {
+        Result.Expired
     } catch (_: RecipientKeyUnavailableException) {
         Result.KeyUnavailable
     }
